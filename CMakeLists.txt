@@ -1,6 +1,6 @@
-project(vobsub2srt)
+cmake_minimum_required(VERSION 3.10 FATAL_ERROR)
 
-cmake_minimum_required(VERSION 2.6.4 FATAL_ERROR)
+project(vobsub2srt)
 
 set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/CMakeModules)
 
@@ -53,8 +53,11 @@ include(CheckCXXCompilerFlag)
 include(CheckCXXSourceCompiles)
 include(CheckCXXSourceRuns)
 
-set(CMAKE_C_FLAGS "-std=gnu99")
-set(CMAKE_CXX_FLAGS "-ansi -pedantic -Wall -Wextra -Wno-long-long")
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pedantic -Wall -Wextra -Wno-long-long")
 
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -mtune=native -march=native -DNDEBUG -fomit-frame-pointer -ffast-math") # TODO -Ofast GCC 4.6
 set(CMAKE_C_FLAGS_RELEASE ${CMAKE_CXX_FLAGS_RELEASE})
@@ -62,8 +65,8 @@ set(CMAKE_CXX_FLAGS_DEBUG "-g3 -DDEBUG")
 set(CMAKE_C_FLAGS_DEBUG ${CMAKE_CXX_FLAGS_DEBUG})
 # TODO RelWithDebInfo MinSizeRel? maybe move -march=native -ffast-math etc. to a different build type
 
-find_package(Threads)
-find_package(Tesseract)
+find_package(Threads REQUIRED)
+find_package(Tesseract REQUIRED)
 
 add_subdirectory(mplayer)
 add_subdirectory(src)
@@ -131,8 +134,8 @@ else()
   set(CPACK_STRIP_FILES TRUE)
 
   set(CPACK_DEBIAN_PACKAGE_SECTION "video")
-  set(CPACK_DEBIAN_PACKAGE_DEPENDS libtesseract-dev)
-  set(CPACK_DEBIAN_PACKAGE_BUILD_DEPENDS libavutil-dev libtiff5-dev libtesseract-dev tesseract-ocr-eng cmake pkg-config)
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS "libtesseract5, tesseract-ocr-eng")
+  set(CPACK_DEBIAN_PACKAGE_BUILD_DEPENDS "libtiff-dev, libtesseract-dev, tesseract-ocr-eng, cmake, pkg-config")
 #  set(CPACK_DEBIAN_GIT_DCH TRUE)
   set(CPACK_DEBIAN_UPDATE_CHANGELOG TRUE)
   set(PPA_DEBIAN_VERSION "ppa1")

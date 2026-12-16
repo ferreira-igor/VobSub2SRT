@@ -45,10 +45,8 @@ endif()
 
 set(CMAKE_REQUIRED_INCLUDES ${Tesseract_INCLUDE_DIR})
 check_cxx_source_compiles(
-  "#include \"tesseract/baseapi.h\"
-   using namespace tesseract;
-   int main() {
-   }"
+  "#include <tesseract/baseapi.h>
+   int main() { return sizeof(tesseract::TessBaseAPI) == 0; }"
   TESSERACT_NAMESPACE)
 if(TESSERACT_NAMESPACE)
   add_definitions("-DCONFIG_TESSERACT_NAMESPACE")

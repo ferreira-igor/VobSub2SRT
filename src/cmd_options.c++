@@ -21,6 +21,8 @@
 #include <iostream>
 #include <cstring>
 #include <cstdlib>
+#include <cerrno>
+#include <climits>
 #include <vector>
 #include <string>
 using namespace std;
@@ -126,11 +128,14 @@ bool cmd_options::parse_cmd(int argc, char **argv) const {
             break;
           }
 
-          if(i+1 >= argc or argv[i+1][0] == '-') { // Check if next argv is an option or argument
+          if(i+1 >= argc or
+             (argv[i+1][0] == '-' &&
+              (j->type != option::Int || argv[i+1][1] == '\0'))) {
             cerr << "option " << argv[i] << " is missing an argument\n";
             exit = true;
             return false;
           }
+          char const *const option_name = argv[i];
           ++i;
 
           if(j->type == option::String) {
@@ -138,12 +143,15 @@ bool cmd_options::parse_cmd(int argc, char **argv) const {
           }
           else if(j->type == option::Int) {
             char *endptr;
-            *j->ref.i = strtol(argv[i], &endptr, 10);
-            if(*endptr != '\0') {
-              cerr << "option " << argv[i] << " expects a number as argument but got '" << argv[i] << "'\n";
+            errno = 0;
+            long const value = strtol(argv[i], &endptr, 10);
+            if(endptr == argv[i] || *endptr != '\0' || errno == ERANGE ||
+               value < INT_MIN || value > INT_MAX) {
+              cerr << "option " << option_name << " expects an integer but got '" << argv[i] << "'\n";
               exit = true;
               return false;
             }
+            *j->ref.i = static_cast<int>(value);
           }
           break;
         }

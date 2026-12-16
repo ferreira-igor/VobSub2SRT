@@ -1,7 +1,5 @@
 include_directories(${vobsub2srt_SOURCE_DIR}/mplayer)
 
-link_directories(${Libavutil_LIBRARY_DIRS})
-include_directories(${Libavutil_INCLUDE_DIRS})
 include_directories(${Tesseract_INCLUDE_DIR})
 
 set(vobsub2srt_sources
@@ -17,6 +15,6 @@ if(BUILD_STATIC)
                         LINK_SEARCH_END_STATIC ON
                         LINK_FLAGS -static)
 endif()
-target_link_libraries(vobsub2srt mplayer ${Libavutil_LIBRARIES} ${Tesseract_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
+target_link_libraries(vobsub2srt mplayer ${Tesseract_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
 
 install(TARGETS vobsub2srt RUNTIME DESTINATION ${INSTALL_EXECUTABLES_PATH})

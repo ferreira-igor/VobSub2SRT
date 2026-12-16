@@ -29,6 +29,9 @@
 #include <iostream>
 #include <string>
 #include <cstdio>
+#include <cctype>
+#include <climits>
+#include <cstring>
 #include <vector>
 using namespace std;
 
@@ -61,9 +64,9 @@ std::string pts2srt(unsigned pts) {
   unsigned const s = ms / 1000;
   ms %= 1000;
 
-  enum { length = sizeof("HH:MM:SS,MSS") };
+  enum { length = 32 };
   char buf[length];
-  snprintf(buf, length, "%02d:%02d:%02d,%03d", h, m, s, ms);
+  snprintf(buf, length, "%02u:%02u:%02u,%03u", h, m, s, ms);
   return std::string(buf);
 }
 
@@ -122,13 +125,22 @@ int main(int argc, char **argv) {
       add_option("tesseract-lang", tess_lang_user, "set tesseract language (Default: auto detect)").
       add_option("tesseract-data", tesseract_data_path, "path to tesseract data (Default: " TESSERACT_DATA_PATH ")").
       add_option("blacklist", blacklist, "Character blacklist to improve the OCR (e.g. \"|\\/`_~<>\")").
-      add_option("y-threshold", y_threshold, "Y (luminance) threshold below which colors treated as black (Default: 0)").
-      add_option("min-width", min_width, "Minimum width in pixels to consider a subpicture for OCR (Default: 9)").
-      add_option("min-height", min_height, "Minimum height in pixels to consider a subpicture for OCR (Default: 1)").
+      add_option("y-threshold", y_threshold, "Y (luminance) threshold, 0-255 (Default: 0)").
+      add_option("min-width", min_width, "Minimum width in pixels, non-negative (Default: 9)").
+      add_option("min-height", min_height, "Minimum height in pixels, non-negative (Default: 1)").
       add_unnamed(subname, "subname", "name of the subtitle files WITHOUT .idx/.sub ending! (REQUIRED)");
     if(not opts.parse_cmd(argc, argv) or subname.empty()) {
       return 1;
     }
+  }
+
+  if(y_threshold < 0 || y_threshold > 255) {
+    cerr << "Y threshold must be between 0 and 255.\n";
+    return 1;
+  }
+  if(min_width < 0 || min_height < 0) {
+    cerr << "Minimum width and height must not be negative.\n";
+    return 1;
   }
 
   // Init the mplayer part
@@ -234,6 +246,7 @@ int main(int argc, char **argv) {
   int timestamp; // pts100
   int len;
   unsigned last_start_pts = 0;
+  bool have_last_start_pts = false;
   unsigned sub_counter = 1;
   vector<sub_text_t> conv_subs;
   conv_subs.reserve(200); // TODO better estimate
@@ -248,10 +261,11 @@ int main(int argc, char **argv) {
 
       // skip this packet if it is another packet of a subtitle that
       // was decoded from multiple mpeg packets.
-      if (start_pts == last_start_pts) {
+      if (have_last_start_pts && start_pts == last_start_pts) {
         continue;
       }
       last_start_pts = start_pts;
+      have_last_start_pts = true;
 
       if(width < (unsigned int)min_width || height < (unsigned int)min_height) {
         cerr << "WARNING: Image too small " << sub_counter << ", size: " << image_size << " bytes, "
@@ -284,8 +298,8 @@ int main(int argc, char **argv) {
       }
       else {
           size_t size = strlen(text);
-          while (size > 0 and isspace(text[--size])) {
-              text[size] = '\0';
+          while (size > 0 and std::isspace(static_cast<unsigned char>(text[size - 1]))) {
+              text[--size] = '\0';
           }
       }
       if(verb) {
