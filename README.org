@@ -13,17 +13,14 @@ and scaling options to improve the OCR. You can correct mistakes in the =.srt=
 files with a text editor or a special subtitle editor.
 
 * Building
-You need tesseract. You also need cmake and a gcc to build it.
-With Ubuntu 12.10 you can install the dependencies with
+You need Tesseract 5, CMake 3.10 or newer, and a C/C++ toolchain to build it.
+On Ubuntu 24.04 or newer, install the dependencies with
 
 #+BEGIN_EXAMPLE
-  sudo apt-get install libtiff5-dev libtesseract-dev tesseract-ocr-eng build-essential cmake pkg-config
+  sudo apt-get install build-essential cmake pkg-config libtiff-dev libtesseract-dev tesseract-ocr-eng
 #+END_EXAMPLE
 
 You should also install the tesseract data for the languages you want to use!
-Note that the support for tesseract 2 is deprecated and will be removed in the
-future!
-
 #+BEGIN_EXAMPLE
   ./configure
   make
@@ -32,11 +29,13 @@ future!
 
 This should install the program vobsub2srt to =/usr/local/bin=.  You can
 uninstall vobsub2srt with =sudo make uninstall=.
+
+GitHub Actions builds the project on Ubuntu 24.04 and 26.04 for pushes and pull requests.
 ** Static binary
 I recommend using the dynamic binary! However if you really need a static binary
 you can add the flag =-DBUILD_STATIC=ON= to the =./configure= call.  But be
 aware that building static binaries can be quite troublesome. You need the
-static library files for tesseract, libtill, libavutils, and for their
+static library files for tesseract, leptonica, libtiff, and for their
 dependencies as well.  On Ubuntu 12.04 the static libraries are only included in
 the dev packages! You probably also need the Gold linker.
 
