@@ -41,7 +41,7 @@ set(INSTALL_DOC_DIR "${INSTALL_DOC_DIR_BASE}/${CMAKE_PROJECT_NAME}" CACHE STRING
 set(INSTALL_MAN_DIR "${INSTALL_DATA_DIR_BASE}/man/man1" CACHE STRING "Custom manpage installation directory without suffixes")
 
 install(FILES "${CMAKE_SOURCE_DIR}/debian/copyright" DESTINATION ${INSTALL_DOC_DIR})
-install(FILES "${CMAKE_SOURCE_DIR}/README" DESTINATION ${INSTALL_DOC_DIR})
+install(FILES "${CMAKE_SOURCE_DIR}/README.md" DESTINATION ${INSTALL_DOC_DIR})
 
 add_definitions("-DINSTALL_PREFIX=\"${CMAKE_INSTALL_PREFIX}\"")
 
@@ -131,7 +131,7 @@ else()
   set(CPACK_PACKAGE_DESCRIPTION "VobSub2SRT is a simple command line program to convert .idx / .sub subtitles\ninto .srt text subtitles by using OCR. It is based on code from the MPlayer\nproject - a really great movie player.\nTesseract is used as OCR software.")
 
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/debian/copyright")
-  set(CPACK_RESOURCE_FILE_README "${CMAKE_SOURCE_DIR}/README")
+  set(CPACK_RESOURCE_FILE_README "${CMAKE_SOURCE_DIR}/README.md")
   set(CPACK_STRIP_FILES TRUE)
 
   set(CPACK_DEBIAN_PACKAGE_SECTION "video")
