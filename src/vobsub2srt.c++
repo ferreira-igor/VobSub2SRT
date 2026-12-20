@@ -30,45 +30,16 @@
 #include <string>
 #include <cstdio>
 #include <cctype>
-#include <climits>
 #include <cstring>
 #include <vector>
 using namespace std;
 
 #include "langcodes.h++"
 #include "cmd_options.h++"
+#include "srt.h++"
 
 typedef void* vob_t;
 typedef void* spu_t;
-
-// helper struct for caching and fixing end_pts in some cases
-struct sub_text_t {
-  sub_text_t(unsigned start_pts, unsigned end_pts, char const *text)
-    : start_pts(start_pts), end_pts(end_pts), text(text)
-  { }
-  unsigned start_pts, end_pts;
-  char const *text;
-};
-
-/** Converts time stamp in pts format to a string containing the time stamp for the srt format
- *
- * pts (presentation time stamp) is given with a 90kHz resolution (1/90 ms).
- * srt expects a time stamp as  HH:MM:SS:MSS.
- */
-std::string pts2srt(unsigned pts) {
-  unsigned ms = pts/90;
-  unsigned const h = ms / (3600 * 1000);
-  ms -= h * 3600 * 1000;
-  unsigned const m = ms / (60 * 1000);
-  ms -= m * 60 * 1000;
-  unsigned const s = ms / 1000;
-  ms %= 1000;
-
-  enum { length = 32 };
-  char buf[length];
-  snprintf(buf, length, "%02u:%02u:%02u,%03u", h, m, s, ms);
-  return std::string(buf);
-}
 
 /// Dumps the image data to <subtitlename>-<subtitleid>.pgm in Netbpm PGM format
 void dump_pgm(std::string const &filename, unsigned counter, unsigned width, unsigned height,
@@ -129,7 +100,10 @@ int main(int argc, char **argv) {
       add_option("min-width", min_width, "Minimum width in pixels, non-negative (Default: 9)").
       add_option("min-height", min_height, "Minimum height in pixels, non-negative (Default: 1)").
       add_unnamed(subname, "subname", "name of the subtitle files WITHOUT .idx/.sub ending! (REQUIRED)");
-    if(not opts.parse_cmd(argc, argv) or subname.empty()) {
+    if(not opts.parse_cmd(argc, argv)) {
+      return opts.help_requested() ? 0 : 1;
+    }
+    if(subname.empty()) {
       return 1;
     }
   }
@@ -186,9 +160,12 @@ int main(int argc, char **argv) {
     else if(tess_lang_user.empty()) {
       // convert two letter lang code into three letter lang code (required by tesseract)
       char const *const lang3 = iso639_1_to_639_3(lang.c_str());
-      if(lang3) {
-        tess_lang = lang3;
+      if(not lang3) {
+        cerr << "Unknown subtitle language '" << lang
+             << "'; specify --tesseract-lang.\n";
+        return 1;
       }
+      tess_lang = lang3;
     }
   }
   else {
@@ -205,9 +182,12 @@ int main(int argc, char **argv) {
       char const *const lang1 = vobsub_get_id(vob, vobsub_id);
       if(lang1 and tess_lang_user.empty()) {
         char const *const lang3 = iso639_1_to_639_3(lang1);
-        if(lang3) {
-          tess_lang = lang3;
+        if(not lang3) {
+          cerr << "Unknown subtitle language '" << lang1
+               << "'; specify --tesseract-lang.\n";
+          return 1;
         }
+        tess_lang = lang3;
       }
     }
   }
@@ -310,25 +290,20 @@ int main(int argc, char **argv) {
     }
   }
 
-  // write the file, fixing end_pts when needed
-  for(unsigned i = 0; i < conv_subs.size(); ++i) {
-    if(conv_subs[i].end_pts == UINT_MAX && i+1 < conv_subs.size())
-      conv_subs[i].end_pts = conv_subs[i+1].start_pts;
-
-    fprintf(srtout, "%u\n%s --> %s\n%s\n\n", i+1, pts2srt(conv_subs[i].start_pts).c_str(),
-            pts2srt(conv_subs[i].end_pts).c_str(), conv_subs[i].text);
-
-    delete[]conv_subs[i].text;
-    conv_subs[i].text = 0x0;
-  }
+  int const write_error = write_srt(srtout, conv_subs);
+  for(auto const &sub : conv_subs)
+    delete[] sub.text;
 
 #ifdef CONFIG_TESSERACT_NAMESPACE
   tess_base_api.End();
 #else
   TessBaseAPI::End();
 #endif
-  fclose(srtout);
-  cout << "Wrote Subtitles to '" << srt_filename << "'\n";
   vobsub_close(vob);
   spudec_free(spu);
+  if(write_error) {
+    cerr << "Could not write '" << srt_filename << "': " << strerror(write_error) << '\n';
+    return 1;
+  }
+  cout << "Wrote Subtitles to '" << srt_filename << "'\n";
 }

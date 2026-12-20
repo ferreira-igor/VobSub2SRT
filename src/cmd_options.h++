@@ -39,8 +39,12 @@ struct cmd_options {
   bool should_exit() const {
     return exit;
   }
+  bool help_requested() const {
+    return help_was_requested;
+  }
 private:
   mutable bool exit;
+  mutable bool help_was_requested;
   void help(char const *progname) const;
   bool handle_help;
 

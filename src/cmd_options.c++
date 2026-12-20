@@ -74,7 +74,7 @@ struct cmd_options::impl {
 };
 
 cmd_options::cmd_options(bool handle_help)
-  : exit(false), handle_help(handle_help), pimpl(new impl)
+  : exit(false), help_was_requested(false), handle_help(handle_help), pimpl(new impl)
 {
   pimpl->options.reserve(10); // reserve a default amount of options here to save some reallocations
 }
@@ -111,12 +111,14 @@ bool cmd_options::parse_cmd(int argc, char **argv) const {
         if(argv[i][2] == '\0') {
           // "--" stops option parsing and handles only unnamed args (to allow e.g. files starting with -)
           parse_options = false;
+          continue;
         }
         offset = 2;
       }
       if(handle_help and (strcmp(argv[i]+offset, "help") == 0 or strcmp(argv[i]+offset, "h") == 0)) {
         help(argv[0]);
-        continue;
+        help_was_requested = true;
+        return false;
       }
       bool known_option = false;
       for(std::vector<option>::const_iterator j = pimpl->options.begin(); j != pimpl->options.end(); ++j) {
@@ -159,6 +161,7 @@ bool cmd_options::parse_cmd(int argc, char **argv) const {
       if(not known_option) {
         cerr << "ERROR: unknown option '" << argv[i] << "'\n";
         help(argv[0]);
+        return false;
       }
     }
     else if(pimpl->unnamed_args.size() > current_unnamed) {
@@ -167,6 +170,7 @@ bool cmd_options::parse_cmd(int argc, char **argv) const {
     }
     else {
       help(argv[0]);
+      return false;
     }
   }
   return not exit;
